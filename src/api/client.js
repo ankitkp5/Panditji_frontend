@@ -1,8 +1,12 @@
 import axios from 'axios';
 
-/** Ek hi axios instance — sab requests API Gateway (port 5000) par jaati hain. */
+/** Ek hi axios instance — sab requests API Gateway par jaati hain. */
+const defaultApiUrl = import.meta.env.PROD
+  ? 'https://pandit.somee.com'
+  : 'http://localhost:5000';
+
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:5000',
+  baseURL: import.meta.env.VITE_API_URL || defaultApiUrl,
   timeout: 15000
 });
 
