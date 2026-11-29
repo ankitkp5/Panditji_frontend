@@ -18,6 +18,7 @@ function readStoredUser() {
 /** Login state poori app me: user, login(), register(), logout() */
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(readStoredUser);
+  const navigate = useNavigate();
 
   const saveSession = useCallback((res) => {
     localStorage.setItem('pj_token', res.token);
