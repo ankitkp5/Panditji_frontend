@@ -1,9 +1,12 @@
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { useLang } from '../../context/LanguageContext';
 import { getErrorMessage } from '../../api/client';
 import { ErrorBox } from '../../components/Feedback';
 import { ROLES } from '../../utils/constants';
+import AuthShell from '../../components/AuthShell';
+import PasswordInput from '../../components/PasswordInput';
 
 export function homeForRole(role) {
   if (role === ROLES.ADMIN) return '/admin';
@@ -13,6 +16,7 @@ export function homeForRole(role) {
 
 export default function LoginPage() {
   const { login } = useAuth();
+  const { t } = useLang();
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const [form, setForm] = useState({ phoneOrEmail: '', password: '' });
@@ -34,22 +38,25 @@ export default function LoginPage() {
   };
 
   return (
+    <AuthShell deity="ganesha">
     <div className="auth-card">
-      <h1>Login</h1>
-      {params.get('expired') && <p className="muted">Session khatam ho gaya. Dobara login karein.</p>}
+      <h1>{t('login.title')}</h1>
+      <p className="auth-sub">{t('login.sub')}</p>
+      {params.get('expired') && <p className="muted">{t('login.expired')}</p>}
       <form onSubmit={submit} className="form">
-        <label>Mobile number ya email
+        <label>{t('login.id')}
           <input className="input" required autoComplete="username" value={form.phoneOrEmail}
                  onChange={(e) => setForm({ ...form, phoneOrEmail: e.target.value })} />
         </label>
-        <label>Password
-          <input className="input" type="password" required autoComplete="current-password" value={form.password}
+        <label>{t('login.password')}
+          <PasswordInput required autoComplete="current-password" value={form.password}
                  onChange={(e) => setForm({ ...form, password: e.target.value })} />
         </label>
         <ErrorBox message={error} />
-        <button className="btn btn-primary btn-block" disabled={busy}>{busy ? 'Login ho raha hai…' : 'Login karein'}</button>
+        <button className="btn btn-primary btn-block" disabled={busy}>{busy ? t('login.busy') : t('login.submit')}</button>
       </form>
-      <p className="muted">Naya account? <Link to="/register">Account banayein</Link></p>
+      <p className="muted auth-foot">{t('login.newHere')} <Link to="/register">{t('login.createAccount')}</Link></p>
     </div>
+    </AuthShell>
   );
 }

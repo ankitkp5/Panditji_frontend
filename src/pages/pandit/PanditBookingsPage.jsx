@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useLang } from '../../context/LanguageContext';
 import { bookingApi } from '../../api/bookingApi';
 import { getErrorMessage } from '../../api/client';
 import { useFetch } from '../../hooks/useFetch';
@@ -8,18 +9,19 @@ import StatusBadge from '../../components/StatusBadge';
 import { formatDate, formatINR } from '../../utils/format';
 
 const TABS = [
-  { key: 'new', label: 'Nayi', statuses: ['Assigned'] },
-  { key: 'upcoming', label: 'Aane wali', statuses: ['Accepted', 'InProgress'] },
-  { key: 'past', label: 'Purani', statuses: ['Completed', 'Cancelled'] }
+  { key: 'new', label: 'pnd.bk.tabNew', statuses: ['Assigned'] },
+  { key: 'upcoming', label: 'pnd.bk.tabUpcoming', statuses: ['Accepted', 'InProgress'] },
+  { key: 'past', label: 'pnd.bk.tabPast', statuses: ['Completed', 'Cancelled'] }
 ];
 
 const ACTIONS = {
-  Assigned: [{ action: 'Accept', label: 'Haan, aaunga', cls: 'btn-primary' }, { action: 'Reject', label: 'Nahi aa paunga', cls: 'btn-ghost' }],
-  Accepted: [{ action: 'Start', label: 'Puja shuru', cls: 'btn-primary' }],
-  InProgress: [{ action: 'Complete', label: 'Puja sampann', cls: 'btn-success' }]
+  Assigned: [{ action: 'Accept', label: 'pnd.bk.accept', cls: 'btn-primary' }, { action: 'Reject', label: 'pnd.bk.reject', cls: 'btn-ghost' }],
+  Accepted: [{ action: 'Start', label: 'pnd.bk.start', cls: 'btn-primary' }],
+  InProgress: [{ action: 'Complete', label: 'pnd.bk.complete', cls: 'btn-success' }]
 };
 
 export default function PanditBookingsPage() {
+  const { t } = useLang();
   const [tab, setTab] = useState('new');
   const [busyId, setBusyId] = useState(null);
   const [actionError, setActionError] = useState('');
@@ -28,7 +30,7 @@ export default function PanditBookingsPage() {
   const doAction = async (b, action) => {
     let note = null;
     if (action === 'Reject') {
-      note = window.prompt('Mana karne ka kaaran (admin ko dikhega):', '');
+      note = window.prompt(t('pnd.bk.rejectPrompt'), '');
       if (note === null) return;
     }
     setBusyId(b.id); setActionError('');
@@ -42,22 +44,22 @@ export default function PanditBookingsPage() {
     }
   };
 
-  const current = TABS.find((t) => t.key === tab);
+  const current = TABS.find((x) => x.key === tab);
   const list = (bookings ?? []).filter((b) => current.statuses.includes(b.status));
 
   return (
     <section className="section">
       <div className="section-head">
-        <h1>Meri pujayein</h1>
-        <Link to="/pandit/profile" className="btn btn-ghost">Profile</Link>
+        <h1>{t('pnd.bk.title')}</h1>
+        <Link to="/pandit/profile" className="btn btn-ghost">{t('pnd.bk.profile')}</Link>
       </div>
 
       <div className="tabs" role="tablist">
-        {TABS.map((t) => {
-          const count = (bookings ?? []).filter((b) => t.statuses.includes(b.status)).length;
+        {TABS.map((x) => {
+          const count = (bookings ?? []).filter((b) => x.statuses.includes(b.status)).length;
           return (
-            <button key={t.key} role="tab" aria-selected={tab === t.key} className={tab === t.key ? 'active' : ''} onClick={() => setTab(t.key)}>
-              {t.label} <span className="count">{count}</span>
+            <button key={x.key} role="tab" aria-selected={tab === x.key} className={tab === x.key ? 'active' : ''} onClick={() => setTab(x.key)}>
+              {t(x.label)} <span className="count">{count}</span>
             </button>
           );
         })}
@@ -66,8 +68,8 @@ export default function PanditBookingsPage() {
       {loading && <Loader />}
       <ErrorBox message={error || actionError} onRetry={error ? reload : undefined} />
       {!loading && !error && list.length === 0 && (
-        <EmptyState title={tab === 'new' ? 'Abhi koi nayi booking nahi' : 'Yahan kuch nahi hai'}>
-          <p className="muted">Admin booking bhejega to yahan dikhegi. Profile verified aur "bookings chalu" honi chahiye.</p>
+        <EmptyState title={tab === 'new' ? t('pnd.bk.emptyNew') : t('pnd.bk.emptyOther')}>
+          <p className="muted">{t('pnd.bk.emptyHint')}</p>
         </EmptyState>
       )}
 
@@ -79,15 +81,15 @@ export default function PanditBookingsPage() {
               <StatusBadge status={b.status} />
             </header>
             <dl className="kv">
-              <dt>Kab</dt><dd>{formatDate(b.bookingDate)}, {b.timeSlot}</dd>
-              <dt>Kahan</dt><dd>{b.address}, {b.city} {b.pincode}</dd>
-              <dt>Yajman</dt><dd>{b.customerName} · <a href={`tel:${b.customerPhone}`}>{b.customerPhone}</a></dd>
-              <dt>Dakshina</dt><dd>{formatINR(b.amount)}</dd>
-              {b.notes && <><dt>Note</dt><dd>{b.notes}</dd></>}
+              <dt>{t('my.when')}</dt><dd>{formatDate(b.bookingDate)}, {b.timeSlot}</dd>
+              <dt>{t('my.where')}</dt><dd>{b.address}, {b.city} {b.pincode}</dd>
+              <dt>{t('pnd.bk.customer')}</dt><dd>{b.customerName} · <a href={`tel:${b.customerPhone}`}>{b.customerPhone}</a></dd>
+              <dt>{t('book.amount')}</dt><dd>{formatINR(b.amount)}</dd>
+              {b.notes && <><dt>{t('pnd.bk.note')}</dt><dd>{b.notes}</dd></>}
             </dl>
             <div className="actions">
               {(ACTIONS[b.status] ?? []).map((a) => (
-                <button key={a.action} className={`btn ${a.cls}`} disabled={busyId === b.id} onClick={() => doAction(b, a.action)}>{a.label}</button>
+                <button key={a.action} className={`btn ${a.cls}`} disabled={busyId === b.id} onClick={() => doAction(b, a.action)}>{t(a.label)}</button>
               ))}
             </div>
           </article>

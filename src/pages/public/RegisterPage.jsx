@@ -1,14 +1,18 @@
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { useLang } from '../../context/LanguageContext';
 import { getErrorMessage } from '../../api/client';
 import { ErrorBox } from '../../components/Feedback';
 import { ROLES } from '../../utils/constants';
+import AuthShell from '../../components/AuthShell';
+import PasswordInput from '../../components/PasswordInput';
 import { locationApi } from '../../api/locationApi';
 import { useFetch } from '../../hooks/useFetch';
 
 export default function RegisterPage() {
   const { register } = useAuth();
+  const { t } = useLang();
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const [form, setForm] = useState({
@@ -36,50 +40,52 @@ export default function RegisterPage() {
   };
 
   return (
+    <AuthShell deity="lakshmi">
     <div className="auth-card">
-      <h1>Account banayein</h1>
+      <h1>{t('reg.title')}</h1>
       <form onSubmit={submit} className="form">
         <fieldset className="role-switch">
-          <legend>Aap kaun hain?</legend>
-          {[{ v: ROLES.CUSTOMER, t: 'Puja book karna hai' }, { v: ROLES.PANDIT, t: 'Main Pandit ji hoon' }].map((o) => (
+          <legend>{t('reg.who')}</legend>
+          {[{ v: ROLES.CUSTOMER, t: t('reg.customer') }, { v: ROLES.PANDIT, t: t('reg.pandit') }].map((o) => (
             <label key={o.v} className={form.role === o.v ? 'active' : ''}>
               <input type="radio" name="role" value={o.v} checked={form.role === o.v} onChange={set('role')} />
               {o.t}
             </label>
           ))}
         </fieldset>
-        <label>Pura naam
+        <label>{t('reg.name')}
           <input className="input" required minLength={2} value={form.fullName} onChange={set('fullName')} autoComplete="name" />
         </label>
-        <label>Mobile number
+        <label>{t('reg.phone')}
           <input className="input" required pattern="[6-9][0-9]{9}" inputMode="numeric" maxLength={10}
-                 title="10 digit mobile number" value={form.phone} onChange={set('phone')} autoComplete="tel" />
+                 title={t('reg.phoneTitle')} value={form.phone} onChange={set('phone')} autoComplete="tel" />
         </label>
         <div className="row-2">
-          <label>Shehar
+          <label>{t('reg.city')}
             <select className="input" required value={form.city} onChange={set('city')}>
-              <option value="">Chunein</option>
-              {cities?.map((c) => <option key={c.id} value={c.name}>{c.name}{c.isActive ? '' : ' (jaldi aa rahe hain)'}</option>)}
+              <option value="">{t('reg.choose')}</option>
+              {cities?.map((c) => <option key={c.id} value={c.name}>{c.name}{c.isActive ? '' : t('reg.comingSoon')}</option>)}
             </select>
           </label>
-          <label>Pincode {form.role === ROLES.CUSTOMER ? '' : '(optional)'}
+          <label>{t('reg.pincode')} {form.role === ROLES.CUSTOMER ? '' : t('reg.optional')}
             <input className="input" pattern="[0-9]{6}" inputMode="numeric" maxLength={6} required={form.role === ROLES.CUSTOMER}
                    value={form.pincode} onChange={set('pincode')} autoComplete="postal-code" />
           </label>
         </div>
         {chosenCity && !chosenCity.isActive && (
-          <p className="muted">{form.city} me abhi service shuru nahi hui hai. Account bana lijiye — service shuru hote hi aap book kar payenge.</p>
+          <p className="muted">{t('reg.cityInactive', { city: form.city })}</p>
         )}
-        <label>Email (optional)
+        <label>{t('reg.email')}
           <input className="input" type="email" value={form.email} onChange={set('email')} autoComplete="email" />
         </label>
-        <label>Password (kam se kam 6 characters)
-          <input className="input" type="password" required minLength={6} value={form.password} onChange={set('password')} autoComplete="new-password" />
+        <label>{t('reg.password')}
+          <PasswordInput required minLength={6} value={form.password} onChange={set('password')} autoComplete="new-password" />
         </label>
         <ErrorBox message={error} />
-        <button className="btn btn-primary btn-block" disabled={busy}>{busy ? 'Account ban raha hai…' : 'Account banayein'}</button>
+        <button className="btn btn-primary btn-block" disabled={busy}>{busy ? t('reg.busy') : t('reg.submit')}</button>
       </form>
-      <p className="muted">Pehle se account hai? <Link to="/login">Login karein</Link></p>
+      <p className="muted auth-foot">{t('reg.have')} <Link to="/login">{t('reg.loginLink')}</Link></p>
     </div>
+    </AuthShell>
   );
 }

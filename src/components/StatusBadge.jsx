@@ -1,5 +1,7 @@
-import { STATUS_LABELS } from '../utils/constants';
+import { useLang } from '../context/LanguageContext';
 
 export default function StatusBadge({ status }) {
-  return <span className={`badge badge-${status}`}>{STATUS_LABELS[status] ?? status}</span>;
+  const { t } = useLang();
+  const label = t(`status.${status}`);
+  return <span className={`badge badge-${status}`}>{label === `status.${status}` ? status : label}</span>;
 }

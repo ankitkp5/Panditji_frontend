@@ -4,14 +4,16 @@ import { panditApi } from '../../api/panditApi';
 import { getErrorMessage } from '../../api/client';
 import { useFetch } from '../../hooks/useFetch';
 import { Loader, ErrorBox, EmptyState } from '../../components/Feedback';
+import { useLang } from '../../context/LanguageContext';
 
 const FILTERS = [
-  { key: 'all', label: 'Sab', verified: undefined },
-  { key: 'pending', label: 'Verification baaki', verified: false },
-  { key: 'verified', label: 'Verified', verified: true }
+  { key: 'all', label: 'adm.pn.filter.all', verified: undefined },
+  { key: 'pending', label: 'adm.pn.filter.pending', verified: false },
+  { key: 'verified', label: 'adm.pn.filter.verified', verified: true }
 ];
 
 export default function AdminPanditsPage() {
+  const { t } = useLang();
   const [params, setParams] = useSearchParams();
   const filter = params.get('filter') || 'all';
   const [search, setSearch] = useState('');
@@ -22,7 +24,7 @@ export default function AdminPanditsPage() {
     () => panditApi.search({ verified: current.verified }), [filter]);
 
   const toggleVerify = async (p) => {
-    if (p.isVerified && !window.confirm(`${p.fullName} ka verification hatana hai?`)) return;
+    if (p.isVerified && !window.confirm(t('adm.pn.confirmRemove', { name: p.fullName }))) return;
     setActionError('');
     try {
       const updated = await panditApi.verify(p.id, !p.isVerified);
@@ -37,40 +39,40 @@ export default function AdminPanditsPage() {
 
   return (
     <section className="section">
-      <h1>Pandit ji</h1>
+      <h1>{t('adm.pn.title')}</h1>
       <div className="filters">
         <div className="tabs" role="tablist">
           {FILTERS.map((f) => (
             <button key={f.key} role="tab" aria-selected={filter === f.key} className={filter === f.key ? 'active' : ''}
-                    onClick={() => setParams({ filter: f.key })}>{f.label}</button>
+                    onClick={() => setParams({ filter: f.key })}>{t(f.label)}</button>
           ))}
         </div>
-        <input className="input" type="search" placeholder="Naam, mobile, shehar" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search" />
+        <input className="input" type="search" placeholder={t('adm.pn.searchPh')} value={search} onChange={(e) => setSearch(e.target.value)} aria-label={t('adm.pn.searchAria')} />
       </div>
 
       {loading && <Loader />}
       <ErrorBox message={error || actionError} onRetry={error ? reload : undefined} />
-      {!loading && !error && list.length === 0 && <EmptyState title="Koi Pandit ji nahi mile" />}
+      {!loading && !error && list.length === 0 && <EmptyState title={t('adm.pn.none')} />}
 
       {list.length > 0 && (
         <div className="table-wrap">
-          <table className="table">
+          <table className="table stack">
             <thead>
-              <tr><th>Naam</th><th>Mobile</th><th>Shehar</th><th>Bhasha</th><th>Pujayein</th><th>Anubhav</th><th>Bookings le rahe</th><th>Verification</th></tr>
+              <tr><th>{t('adm.pn.col.name')}</th><th>{t('adm.pn.col.phone')}</th><th>{t('adm.pn.col.city')}</th><th>{t('adm.pn.col.lang')}</th><th>{t('adm.pn.col.pujas')}</th><th>{t('adm.pn.col.exp')}</th><th>{t('adm.pn.col.avail')}</th><th>{t('adm.pn.col.verif')}</th></tr>
             </thead>
             <tbody>
               {list.map((p) => (
                 <tr key={p.id}>
-                  <td><strong>{p.fullName}</strong>{p.bio && <><br /><small className="muted">{p.bio.slice(0, 60)}</small></>}</td>
-                  <td>{p.phone}</td>
-                  <td>{p.city}{p.area && <><br /><small className="muted">{p.area}</small></>}</td>
-                  <td>{p.languages}</td>
-                  <td>{p.specializations}</td>
-                  <td>{p.experienceYears} saal</td>
-                  <td>{p.isAvailable ? 'Haan' : 'Nahi'}</td>
-                  <td>
+                  <td data-label={t('adm.pn.col.name')}><strong>{p.fullName}</strong>{p.bio && <><br /><small className="muted">{p.bio.slice(0, 60)}</small></>}</td>
+                  <td data-label={t('adm.pn.col.phone')}>{p.phone}</td>
+                  <td data-label={t('adm.pn.col.city')}>{p.city}{p.area && <><br /><small className="muted">{p.area}</small></>}</td>
+                  <td data-label={t('adm.pn.col.lang')}>{p.languages}</td>
+                  <td data-label={t('adm.pn.col.pujas')}>{p.specializations}</td>
+                  <td data-label={t('adm.pn.col.exp')}>{t('adm.pn.years', { n: p.experienceYears })}</td>
+                  <td data-label={t('adm.pn.col.avail')}>{p.isAvailable ? t('adm.pn.yes') : t('adm.pn.no')}</td>
+                  <td data-label={t('adm.pn.col.verif')}>
                     <button className={`btn btn-sm ${p.isVerified ? 'btn-ghost' : 'btn-success'}`} onClick={() => toggleVerify(p)}>
-                      {p.isVerified ? 'Verified — hatayein' : 'Verify karein'}
+                      {p.isVerified ? t('adm.pn.unverify') : t('adm.pn.verify')}
                     </button>
                   </td>
                 </tr>

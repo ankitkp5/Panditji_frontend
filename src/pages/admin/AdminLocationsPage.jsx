@@ -4,8 +4,10 @@ import { getErrorMessage } from '../../api/client';
 import { useFetch } from '../../hooks/useFetch';
 import { Loader, ErrorBox, SuccessBox, EmptyState } from '../../components/Feedback';
 import { formatDateTime, formatDay } from '../../utils/format';
+import { useLang } from '../../context/LanguageContext';
 
 export default function AdminLocationsPage() {
+  const { t } = useLang();
   const { data, loading, error, reload } = useFetch(
     () => Promise.all([locationApi.summary(), locationApi.cities(false), locationApi.demand(30)]), []);
   const [cityId, setCityId] = useState(null);
@@ -30,30 +32,30 @@ export default function AdminLocationsPage() {
   const addCity = (e) => {
     e.preventDefault();
     run(async () => { await locationApi.createCity({ ...cityForm, isActive: false }); setCityForm({ name: '', state: '' }); },
-      `${cityForm.name} list me jud gaya. Area jodkar service chalu karein.`);
+      t('adm.loc.cityAdded', { name: cityForm.name }));
   };
 
   const addArea = (e) => {
     e.preventDefault();
     run(async () => { await locationApi.createArea({ ...areaForm, cityId, isActive: true }); setAreaForm({ areaName: '', pincode: '' }); },
-      `${areaForm.areaName} (${areaForm.pincode}) jud gaya.`);
+      t('adm.loc.areaAdded', { name: areaForm.areaName, pin: areaForm.pincode }));
   };
 
   const startFromDemand = (pincode) => {
     setAreaForm({ areaName: '', pincode });
-    setMsg(cityId ? '' : 'Pehle upar list se shehar chunein ("Areas"), phir area ka naam likh kar jodein.');
+    setMsg(cityId ? '' : t('adm.loc.pickCityFirst'));
     areaFormRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
 
   return (
     <section className="section">
-      <h1>Locations — kahan service hai, kahan nahi</h1>
+      <h1>{t('adm.loc.title')}</h1>
 
       <div className="summary-row">
-        <div><span className="muted">Service chalu shehar</span><strong>{summary.citiesServing}</strong></div>
-        <div><span className="muted">Chalu area / pincode</span><strong>{summary.areasServing}</strong></div>
-        <div><span className="muted">Jaldi aane wale shehar</span><strong>{summary.citiesNotServing}</strong></div>
-        <div><span className="muted">Bina service wale pincode se maang (30 din)</span><strong>{summary.unservedRequestsLast30Days}</strong><small className="muted">{summary.unservedPincodes} alag pincode</small></div>
+        <div><span className="muted">{t('adm.loc.sCities')}</span><strong>{summary.citiesServing}</strong></div>
+        <div><span className="muted">{t('adm.loc.sAreas')}</span><strong>{summary.areasServing}</strong></div>
+        <div><span className="muted">{t('adm.loc.sSoon')}</span><strong>{summary.citiesNotServing}</strong></div>
+        <div><span className="muted">{t('adm.loc.sDemand')}</span><strong>{summary.unservedRequestsLast30Days}</strong><small className="muted">{t('adm.loc.distinctPins', { n: summary.unservedPincodes })}</small></div>
       </div>
 
       <SuccessBox message={msg} />
@@ -61,24 +63,24 @@ export default function AdminLocationsPage() {
 
       <div className="two-col">
         <div className="panel">
-          <h2>Shehar</h2>
+          <h2>{t('adm.loc.cities')}</h2>
           <div className="table-wrap">
-            <table className="table">
-              <thead><tr><th>Shehar</th><th>Service</th><th>Area</th><th>Kaam</th></tr></thead>
+            <table className="table stack">
+              <thead><tr><th>{t('adm.loc.colCity')}</th><th>{t('adm.loc.colService')}</th><th>{t('adm.loc.colArea')}</th><th>{t('adm.loc.colAction')}</th></tr></thead>
               <tbody>
                 {cities.map((c) => (
                   <tr key={c.id} className={c.id === cityId ? 'row-selected' : ''}>
-                    <td><strong>{c.name}</strong><br /><small className="muted">{c.state}{c.launchedAt ? ` · shuru ${formatDay(c.launchedAt)}` : ''}</small></td>
-                    <td>{c.isActive ? <span className="badge badge-Accepted">Chalu</span> : <span className="badge badge-Pending">Band</span>}</td>
-                    <td>{c.activeAreaCount}/{c.areaCount}</td>
-                    <td className="cell-actions">
-                      <button className="btn btn-ghost btn-sm" onClick={() => setCityId(c.id)}>Areas</button>
+                    <td data-label={t('adm.loc.colCity')}><strong>{c.name}</strong><br /><small className="muted">{c.state}{c.launchedAt ? ` · ${t('adm.loc.launched', { date: formatDay(c.launchedAt) })}` : ''}</small></td>
+                    <td data-label={t('adm.loc.colService')}>{c.isActive ? <span className="badge badge-Accepted">{t('adm.loc.on')}</span> : <span className="badge badge-Pending">{t('adm.loc.off')}</span>}</td>
+                    <td data-label={t('adm.loc.colArea')}>{c.activeAreaCount}/{c.areaCount}</td>
+                    <td className="cell-actions" data-label={t('adm.loc.colAction')}>
+                      <button className="btn btn-ghost btn-sm" onClick={() => setCityId(c.id)}>{t('adm.loc.areasBtn')}</button>
                       <button className={`btn btn-sm ${c.isActive ? 'btn-danger-ghost' : 'btn-success'}`}
                               onClick={() => {
-                                if (c.isActive && !window.confirm(`${c.name} me service band karein? Wahan nayi booking nahi hogi.`)) return;
-                                run(() => locationApi.setCityActive(c.id, !c.isActive), `${c.name}: service ${c.isActive ? 'band' : 'chalu'}.`);
+                                if (c.isActive && !window.confirm(t('adm.loc.confirmCityOff', { name: c.name }))) return;
+                                run(() => locationApi.setCityActive(c.id, !c.isActive), t('adm.loc.cityStatus', { name: c.name, state: c.isActive ? t('adm.loc.stateOff') : t('adm.loc.stateOn') }));
                               }}>
-                        {c.isActive ? 'Service band' : 'Service chalu'}
+                        {c.isActive ? t('adm.loc.svcOff') : t('adm.loc.svcOn')}
                       </button>
                     </td>
                   </tr>
@@ -87,28 +89,28 @@ export default function AdminLocationsPage() {
             </table>
           </div>
           <form className="inline-form" onSubmit={addCity}>
-            <input className="input" required placeholder="Naya shehar" value={cityForm.name} onChange={(e) => setCityForm({ ...cityForm, name: e.target.value })} aria-label="Shehar ka naam" />
-            <input className="input" placeholder="Rajya" value={cityForm.state} onChange={(e) => setCityForm({ ...cityForm, state: e.target.value })} aria-label="Rajya" />
-            <button className="btn btn-primary">Jodein</button>
+            <input className="input" required placeholder={t('adm.loc.newCityPh')} value={cityForm.name} onChange={(e) => setCityForm({ ...cityForm, name: e.target.value })} aria-label={t('adm.loc.newCityAria')} />
+            <input className="input" placeholder={t('adm.loc.statePh')} value={cityForm.state} onChange={(e) => setCityForm({ ...cityForm, state: e.target.value })} aria-label={t('adm.loc.statePh')} />
+            <button className="btn btn-primary">{t('adm.loc.add')}</button>
           </form>
         </div>
 
         <div className="panel" ref={areaFormRef}>
-          <h2>{selected ? `${selected.name} ke area` : 'Area / pincode'}</h2>
-          {!selected && <p className="muted">Baayein list me kisi shehar par "Areas" dabayein.</p>}
+          <h2>{selected ? t('adm.loc.areasOf', { name: selected.name }) : t('adm.loc.areaPincode')}</h2>
+          {!selected && <p className="muted">{t('adm.loc.pickHint')}</p>}
           {selected && (
             <>
               {areas.loading && <Loader />}
-              {areas.data?.length === 0 && <p className="muted">Abhi koi area nahi. Neeche jodein.</p>}
+              {areas.data?.length === 0 && <p className="muted">{t('adm.loc.noAreas')}</p>}
               {areas.data?.length > 0 && (
                 <div className="table-wrap">
-                  <table className="table">
-                    <thead><tr><th>Area</th><th>Pincode</th><th>Status</th><th></th></tr></thead>
+                  <table className="table stack">
+                    <thead><tr><th>{t('adm.loc.colAreaName')}</th><th>{t('adm.loc.colPincode')}</th><th>{t('adm.loc.colStatus')}</th><th></th></tr></thead>
                     <tbody>
                       {areas.data.map((a) => (
                         <tr key={a.id} className={a.isActive ? '' : 'row-muted'}>
-                          <td>{a.areaName}</td><td>{a.pincode}</td><td>{a.isActive ? 'Chalu' : 'Band'}</td>
-                          <td><button className="btn btn-ghost btn-sm" onClick={() => run(() => locationApi.setAreaActive(a.id, !a.isActive), `${a.areaName}: ${a.isActive ? 'band' : 'chalu'}.`)}>{a.isActive ? 'Band karein' : 'Chalu karein'}</button></td>
+                          <td data-label={t('adm.loc.colAreaName')}>{a.areaName}</td><td data-label={t('adm.loc.colPincode')}>{a.pincode}</td><td data-label={t('adm.loc.colStatus')}>{a.isActive ? t('adm.loc.on') : t('adm.loc.off')}</td>
+                          <td className="cell-actions" data-label={t('adm.loc.colToggle')}><button className="btn btn-ghost btn-sm" onClick={() => run(() => locationApi.setAreaActive(a.id, !a.isActive), t('adm.loc.areaStatus', { name: a.areaName, state: a.isActive ? t('adm.loc.stateOff') : t('adm.loc.stateOn') }))}>{a.isActive ? t('adm.loc.areaOff') : t('adm.loc.areaOn')}</button></td>
                         </tr>
                       ))}
                     </tbody>
@@ -118,27 +120,27 @@ export default function AdminLocationsPage() {
             </>
           )}
           <form className="inline-form" onSubmit={addArea}>
-            <input className="input" required placeholder="Area ka naam" value={areaForm.areaName} onChange={(e) => setAreaForm({ ...areaForm, areaName: e.target.value })} aria-label="Area ka naam" />
-            <input className="input" required pattern="[0-9]{6}" maxLength={6} inputMode="numeric" placeholder="Pincode" value={areaForm.pincode} onChange={(e) => setAreaForm({ ...areaForm, pincode: e.target.value })} aria-label="Pincode" />
-            <button className="btn btn-primary" disabled={!cityId}>Area jodein</button>
+            <input className="input" required placeholder={t('adm.loc.areaNamePh')} value={areaForm.areaName} onChange={(e) => setAreaForm({ ...areaForm, areaName: e.target.value })} aria-label={t('adm.loc.areaNamePh')} />
+            <input className="input" required pattern="[0-9]{6}" maxLength={6} inputMode="numeric" placeholder={t('adm.loc.pincodePh')} value={areaForm.pincode} onChange={(e) => setAreaForm({ ...areaForm, pincode: e.target.value })} aria-label={t('adm.loc.pincodePh')} />
+            <button className="btn btn-primary" disabled={!cityId}>{t('adm.loc.addArea')}</button>
           </form>
         </div>
       </div>
 
-      <h2 className="section">Jahan service nahi hai, wahan se maang (pichhle 30 din)</h2>
+      <h2 className="section">{t('adm.loc.demandTitle')}</h2>
       {demand.length === 0 ? (
-        <EmptyState title="Abhi tak koi maang nahi aayi">
-          <p className="muted">Jab koi aisa pincode daalega jahan service nahi hai, woh yahan dikhega.</p>
+        <EmptyState title={t('adm.loc.demandEmpty')}>
+          <p className="muted">{t('adm.loc.demandEmptyHint')}</p>
         </EmptyState>
       ) : (
         <div className="table-wrap">
-          <table className="table">
-            <thead><tr><th>Pincode</th><th>Kitni baar</th><th>Logged-in log</th><th>Aakhri baar</th><th></th></tr></thead>
+          <table className="table stack">
+            <thead><tr><th>{t('adm.loc.colPincode')}</th><th>{t('adm.loc.colTimes')}</th><th>{t('adm.loc.colUsers')}</th><th>{t('adm.loc.colLast')}</th><th></th></tr></thead>
             <tbody>
               {demand.map((d) => (
                 <tr key={d.pincode}>
-                  <td><strong>{d.pincode}</strong></td><td>{d.requests}</td><td>{d.uniqueUsers}</td><td>{formatDateTime(d.lastRequestedAt)}</td>
-                  <td><button className="btn btn-ghost btn-sm" onClick={() => startFromDemand(d.pincode)}>Yahan service jodein</button></td>
+                  <td data-label={t('adm.loc.colPincode')}><strong>{d.pincode}</strong></td><td data-label={t('adm.loc.colTimes')}>{d.requests}</td><td data-label={t('adm.loc.colUsers')}>{d.uniqueUsers}</td><td data-label={t('adm.loc.colLast')}>{formatDateTime(d.lastRequestedAt)}</td>
+                  <td className="cell-actions" data-label={t('adm.loc.colDemandAct')}><button className="btn btn-ghost btn-sm" onClick={() => startFromDemand(d.pincode)}>{t('adm.loc.addService')}</button></td>
                 </tr>
               ))}
             </tbody>

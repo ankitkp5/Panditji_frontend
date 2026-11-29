@@ -6,6 +6,7 @@ import { locationApi } from '../../api/locationApi';
 import { getErrorMessage } from '../../api/client';
 import { useFetch } from '../../hooks/useFetch';
 import { useAuth } from '../../context/AuthContext';
+import { useLang } from '../../context/LanguageContext';
 import { Loader, ErrorBox } from '../../components/Feedback';
 import { formatINR, todayISO } from '../../utils/format';
 
@@ -13,6 +14,7 @@ export default function BookPujaPage() {
   const { pujaId } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { t, lang } = useLang();
   const { data, loading, error, reload } = useFetch(
     () => Promise.all([pujaApi.get(pujaId), bookingApi.timeSlots()]), [pujaId]);
 
@@ -53,8 +55,8 @@ export default function BookPujaPage() {
 
   const submit = async (e) => {
     e.preventDefault();
-    if (!form.timeSlot) return setSubmitError('Samay chunein.');
-    if (!place?.isServiceable) return setSubmitError('Pehle aisa pincode dalein jahan service available ho.');
+    if (!form.timeSlot) return setSubmitError(t('book.pickTime'));
+    if (!place?.isServiceable) return setSubmitError(t('book.pickPin'));
     setBusy(true);
     setSubmitError('');
     try {
@@ -70,21 +72,21 @@ export default function BookPujaPage() {
   return (
     <div className="book-layout">
       <form className="form panel" onSubmit={submit}>
-        <h1>{puja.name} <span className="hindi">{puja.nameHindi}</span></h1>
+        <h1>{lang === 'hi' && puja.nameHindi ? puja.nameHindi : puja.name} <span className="hindi">{lang === 'hi' ? puja.name : puja.nameHindi}</span></h1>
 
-        <label>Pincode
+        <label>{t('book.pincode')}
           <input className="input" required inputMode="numeric" maxLength={6} value={form.pincode} onChange={onPincode}
-                 placeholder="Jahan puja hogi us jagah ka pincode" />
+                 placeholder={t('book.pincodePh')} />
         </label>
-        {checking && <p className="muted">Service check ho rahi hai…</p>}
+        {checking && <p className="muted">{t('book.checking')}</p>}
         {place && <p className={place.isServiceable ? 'pin-ok' : 'pin-no'} role="status">{place.message}</p>}
 
-        <label>Tareekh
+        <label>{t('book.date')}
           <input className="input" type="date" required min={todayISO()} value={form.bookingDate} onChange={set('bookingDate')} />
         </label>
 
         <fieldset className="slot-picker">
-          <legend>Samay</legend>
+          <legend>{t('book.time')}</legend>
           <div className="slots">
             {slots.map((s) => (
               <button type="button" key={s} aria-pressed={form.timeSlot === s}
@@ -96,29 +98,29 @@ export default function BookPujaPage() {
           </div>
         </fieldset>
 
-        <label>Pura pata (makaan no., building, landmark)
+        <label>{t('book.address')}
           <textarea className="input" required minLength={10} rows={3} value={form.address} onChange={set('address')} />
         </label>
-        <label>Pandit ji ke liye koi baat (optional)
+        <label>{t('book.notes')}
           <textarea className="input" rows={2} value={form.notes} onChange={set('notes')}
-                    placeholder="Jaise: bhasha, samagri, parking ki jaankari" />
+                    placeholder={t('book.notesPh')} />
         </label>
 
         <ErrorBox message={submitError} />
         <button className="btn btn-primary btn-lg btn-block" disabled={busy || !place?.isServiceable}>
-          {busy ? 'Booking ho rahi hai…' : `Booking pakki karein — ${formatINR(puja.basePrice)}`}
+          {busy ? t('book.busy') : t('book.confirm', { price: formatINR(puja.basePrice) })}
         </button>
       </form>
 
       <aside className="panel summary">
-        <h2>Booking ka saar</h2>
+        <h2>{t('book.summary')}</h2>
         <dl>
-          <dt>Puja</dt><dd>{puja.name}</dd>
-          <dt>Samay lagega</dt><dd>{puja.durationMinutes} minute</dd>
-          <dt>Jagah</dt><dd>{place?.isServiceable ? `${place.area}, ${place.city}` : '—'}</dd>
-          <dt>Dakshina</dt><dd>{formatINR(puja.basePrice)}</dd>
+          <dt>{t('book.puja')}</dt><dd>{puja.name}</dd>
+          <dt>{t('book.duration')}</dt><dd>{t('home.minutes', { n: puja.durationMinutes })}</dd>
+          <dt>{t('book.place')}</dt><dd>{place?.isServiceable ? `${place.area}, ${place.city}` : '—'}</dd>
+          <dt>{t('book.amount')}</dt><dd>{formatINR(puja.basePrice)}</dd>
         </dl>
-        <p className="muted">Payment Pandit ji ke aane par. Booking ke baad Pandit ji ka naam aur number "Meri bookings" me dikhega.</p>
+        <p className="muted">{t('book.payNote')}</p>
       </aside>
     </div>
   );

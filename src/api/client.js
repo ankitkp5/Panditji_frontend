@@ -35,8 +35,13 @@ export function getErrorMessage(err) {
   const data = err?.response?.data;
   if (data?.errors) return Object.values(data.errors).flat().join(' ');
   if (data?.title) return data.title;
-  if (!err?.response) return 'Server se connect nahi ho paya. Check karein ki backend chal raha hai.';
-  return 'Kuch galat ho gaya. Dobara try karein.';
+  let en = false;
+  try { en = localStorage.getItem('panditji.lang') === 'en'; } catch { /* ignore */ }
+  if (!err?.response) {
+    return en ? 'Could not connect to the server. Please check that the backend is running.'
+              : 'सर्वर से कनेक्ट नहीं हो पाया। कृपया जाँचें कि बैकएंड चल रहा है।';
+  }
+  return en ? 'Something went wrong. Please try again.' : 'कुछ गड़बड़ हो गई। कृपया दोबारा कोशिश करें।';
 }
 
 export default api;
