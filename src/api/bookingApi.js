@@ -8,6 +8,8 @@ export const bookingApi = {
   cancel: (id, reason) => api.put(`/api/bookings/${id}/cancel`, { reason }).then((r) => r.data),
   // Pandit
   panditList: () => api.get('/api/bookings/pandit').then((r) => r.data),
+  openRequests: () => api.get('/api/bookings/open').then((r) => r.data),
+  claim: (id) => api.put(`/api/bookings/${id}/claim`).then((r) => r.data),
   panditAction: (id, action, note) => api.put(`/api/bookings/${id}/pandit-action`, { action, note }).then((r) => r.data),
   // Admin
   search: (params) => api.get('/api/bookings', { params }).then((r) => r.data),

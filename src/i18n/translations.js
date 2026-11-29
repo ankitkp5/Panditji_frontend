@@ -298,7 +298,8 @@ export const LANGS = [
 import adminA from './adminA';
 import adminB from './adminB';
 import pandit from './pandit';
-for (const part of [adminA, adminB, pandit]) {
+import realtime from './realtime';
+for (const part of [adminA, adminB, pandit, realtime]) {
   Object.assign(translations.hi, part.hi);
   Object.assign(translations.en, part.en);
 }

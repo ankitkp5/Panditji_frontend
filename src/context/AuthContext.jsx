@@ -38,6 +38,15 @@ export function AuthProvider({ children }) {
     setUser(null);
   }, []);
 
+  /** Profile/email badalne par stored user update karo */
+  const updateUser = useCallback((patch) => {
+    setUser((u) => {
+      const next = { ...u, ...patch };
+      localStorage.setItem('pj_user', JSON.stringify(next));
+      return next;
+    });
+  }, []);
+
   // Token ka time khatam hote hi apne aap logout karke login page par bhejo
   useEffect(() => {
     if (!user) return undefined;
@@ -59,7 +68,7 @@ export function AuthProvider({ children }) {
     return () => { clearTimeout(id); document.removeEventListener('visibilitychange', check); };
   }, [user, logout, navigate]);
 
-  return <AuthContext.Provider value={{ user, login, register, logout }}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={{ user, login, register, logout, updateUser }}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth() {

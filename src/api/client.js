@@ -5,8 +5,10 @@ const defaultApiUrl = import.meta.env.PROD
   ? 'https://pandit.somee.com'
   : 'http://localhost:5000';
 
+export const API_URL = import.meta.env.VITE_API_URL || defaultApiUrl;
+
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || defaultApiUrl,
+  baseURL: API_URL,
   timeout: 15000
 });
 
