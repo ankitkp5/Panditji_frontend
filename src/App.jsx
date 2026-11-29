@@ -2,6 +2,7 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import ProtectedRoute from './components/ProtectedRoute';
+import { useAuth } from './context/AuthContext';
 import { ROLES } from './utils/constants';
 
 import HomePage from './pages/public/HomePage';
@@ -21,6 +22,11 @@ import AdminPanditsPage from './pages/admin/AdminPanditsPage';
 import AdminPujasPage from './pages/admin/AdminPujasPage';
 import AdminUsersPage from './pages/admin/AdminUsersPage';
 import AdminLocationsPage from './pages/admin/AdminLocationsPage';
+
+function UnknownRoute() {
+  const { user } = useAuth();
+  return user ? <NotFoundPage /> : <Navigate to="/" replace />;
+}
 
 /**
  * Saare routes ek jagah.
@@ -59,7 +65,7 @@ export default function App() {
             <Route path="/admin/locations" element={<AdminLocationsPage />} />
           </Route>
 
-          <Route path="*" element={<NotFoundPage />} />
+          <Route path="*" element={<UnknownRoute />} />
         </Routes>
       </main>
       <Footer />
