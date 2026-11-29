@@ -1,6 +1,8 @@
 import { Routes, Route, Navigate } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
+import EmailBanner from './components/EmailBanner';
+import PanditAlerts from './components/PanditAlerts';
 import ProtectedRoute from './components/ProtectedRoute';
 import { useAuth } from './context/AuthContext';
 import { ROLES } from './utils/constants';
@@ -9,6 +11,8 @@ import HomePage from './pages/public/HomePage';
 import LoginPage from './pages/public/LoginPage';
 import RegisterPage from './pages/public/RegisterPage';
 import NotFoundPage from './pages/public/NotFoundPage';
+import ForgotPasswordPage from './pages/public/ForgotPasswordPage';
+import VerifyEmailPage from './pages/public/VerifyEmailPage';
 
 import BookPujaPage from './pages/customer/BookPujaPage';
 import MyBookingsPage from './pages/customer/MyBookingsPage';
@@ -39,11 +43,18 @@ export default function App() {
   return (
     <>
       <Navbar />
+      <EmailBanner />
+      <PanditAlerts />
       <main className="page">
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+
+          <Route element={<ProtectedRoute />}>
+            <Route path="/verify-email" element={<VerifyEmailPage />} />
+          </Route>
 
           <Route element={<ProtectedRoute roles={[ROLES.CUSTOMER]} />}>
             <Route path="/book/:pujaId" element={<BookPujaPage />} />

@@ -2,6 +2,7 @@ import { useLocation, Link } from 'react-router-dom';
 import { bookingApi } from '../../api/bookingApi';
 import { getErrorMessage } from '../../api/client';
 import { useFetch } from '../../hooks/useFetch';
+import { useRealtimeEvent } from '../../realtime/RealtimeContext';
 import { useLang } from '../../context/LanguageContext';
 import { Loader, ErrorBox, SuccessBox, EmptyState } from '../../components/Feedback';
 import StatusBadge from '../../components/StatusBadge';
@@ -13,7 +14,8 @@ const CANCELLABLE = ['Pending', 'Assigned', 'Accepted'];
 export default function MyBookingsPage() {
   const location = useLocation();
   const { t } = useLang();
-  const { data: bookings, loading, error, reload, setData } = useFetch(() => bookingApi.my(), []);
+  const { data: bookings, loading, error, reload, refresh, setData } = useFetch(() => bookingApi.my(), []);
+  useRealtimeEvent(['BookingChanged', 'reconnected'], refresh);
 
   const cancel = async (b) => {
     const reason = window.prompt(t('my.cancelPrompt', { no: b.bookingNo }), '');

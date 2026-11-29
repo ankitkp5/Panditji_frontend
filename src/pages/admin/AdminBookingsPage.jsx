@@ -4,6 +4,7 @@ import { bookingApi } from '../../api/bookingApi';
 import { panditApi } from '../../api/panditApi';
 import { getErrorMessage } from '../../api/client';
 import { useFetch } from '../../hooks/useFetch';
+import { useRealtimeEvent } from '../../realtime/RealtimeContext';
 import { Loader, ErrorBox, EmptyState } from '../../components/Feedback';
 import StatusBadge from '../../components/StatusBadge';
 import BookingTimeline from '../../components/BookingTimeline';
@@ -21,10 +22,12 @@ export default function AdminBookingsPage() {
   const [choice, setChoice] = useState({});
   const [actionError, setActionError] = useState('');
 
-  const { data, loading, error, reload, setData } = useFetch(() => Promise.all([
+  const { data, loading, error, reload, refresh, setData } = useFetch(() => Promise.all([
     bookingApi.search({ status: status || undefined, date: date || undefined, search: params.get('search') || undefined }),
     panditApi.search({ verified: true, available: true })
   ]), [status, date, params.get('search')]);
+
+  useRealtimeEvent(['BookingChanged', 'PanditChanged', 'reconnected'], refresh);
 
   const setFilter = (key, value) => {
     const next = new URLSearchParams(params);
@@ -88,13 +91,13 @@ export default function AdminBookingsPage() {
                     <td data-label={t('adm.bk.col.pandit')}>{b.panditName ?? <span className="muted">—</span>}</td>
                     <td data-label={t('adm.bk.col.status')}><StatusBadge status={b.status} /></td>
                     <td className="cell-actions" data-label={t('adm.bk.col.action')}>
-                      {['Pending', 'Assigned'].includes(b.status) && (
+                      {['Pending', 'Assigned', 'Accepted'].includes(b.status) && (
                         <div className="assign">
                           <select className="input input-sm" value={choice[b.id] ?? ''} onChange={(e) => setChoice({ ...choice, [b.id]: e.target.value })} aria-label={t('adm.bk.pickPandit')}>
                             <option value="">{t('adm.bk.pickPandit')}</option>
                             {panditsFor(b).map((p) => <option key={p.id} value={p.id}>{p.fullName} ({p.city})</option>)}
                           </select>
-                          <button className="btn btn-primary btn-sm" onClick={() => assign(b)}>{b.status === 'Assigned' ? t('adm.bk.change') : t('adm.bk.send')}</button>
+                          <button className="btn btn-primary btn-sm" onClick={() => assign(b)}>{b.status === 'Pending' ? t('adm.bk.send') : t('adm.bk.change')}</button>
                         </div>
                       )}
                       {['Pending', 'Assigned', 'Accepted'].includes(b.status) && (

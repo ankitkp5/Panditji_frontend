@@ -43,6 +43,7 @@ export default function LoginPage() {
       <h1>{t('login.title')}</h1>
       <p className="auth-sub">{t('login.sub')}</p>
       {params.get('expired') && <p className="muted">{t('login.expired')}</p>}
+      {params.get('reset') && <p className="alert alert-success">{t('login.resetDone')}</p>}
       <form onSubmit={submit} className="form">
         <label>{t('login.id')}
           <input className="input" required autoComplete="username" value={form.phoneOrEmail}
@@ -52,6 +53,7 @@ export default function LoginPage() {
           <PasswordInput required autoComplete="current-password" value={form.password}
                  onChange={(e) => setForm({ ...form, password: e.target.value })} />
         </label>
+        <p className="forgot-link"><Link to="/forgot-password">{t('login.forgot')}</Link></p>
         <ErrorBox message={error} />
         <button className="btn btn-primary btn-block" disabled={busy}>{busy ? t('login.busy') : t('login.submit')}</button>
       </form>

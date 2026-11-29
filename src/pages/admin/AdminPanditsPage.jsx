@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { panditApi } from '../../api/panditApi';
 import { getErrorMessage } from '../../api/client';
 import { useFetch } from '../../hooks/useFetch';
+import { useRealtimeEvent } from '../../realtime/RealtimeContext';
 import { Loader, ErrorBox, EmptyState } from '../../components/Feedback';
 import { useLang } from '../../context/LanguageContext';
 
@@ -20,8 +21,9 @@ export default function AdminPanditsPage() {
   const [actionError, setActionError] = useState('');
   const current = FILTERS.find((f) => f.key === filter) ?? FILTERS[0];
 
-  const { data: pandits, loading, error, reload, setData } = useFetch(
+  const { data: pandits, loading, error, reload, refresh, setData } = useFetch(
     () => panditApi.search({ verified: current.verified }), [filter]);
+  useRealtimeEvent(['PanditChanged', 'reconnected'], refresh);
 
   const toggleVerify = async (p) => {
     if (p.isVerified && !window.confirm(t('adm.pn.confirmRemove', { name: p.fullName }))) return;
